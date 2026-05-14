@@ -1,0 +1,150 @@
+stages:
+  - deploy
+  - migrate
+
+# ===========================================
+# STAGE 1: DEPLOY (Git Pull, Composer, NPM, Build)
+# ===========================================
+deploy_production:
+  stage: deploy
+  image: alpine:latest
+  only:
+    - main
+  before_script:
+    - apk add --no-cache openssh-client bash git
+    - eval $(ssh-agent -s)
+    - chmod 400 $SSH_PRIVATE_KEY
+    - ssh-add $SSH_PRIVATE_KEY
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - |
+      ssh $SSH_USER@$SSH_HOST << 'ENDSSH'
+        set -e
+        echo "🚀 Starting deployment at $(date)"
+        cd /var/www/dewafilament
+        # Enable maintenance mode
+        echo "🔧 Enabling maintenance mode..."
+        php artisan down || true
+        # Set ownership before git operations
+        echo "🔐 Setting ownership before git operations..."
+        sudo chown -R deployer:www-data /var/www/dewafilament
+        # Pull latest code
+        echo "📥 Pulling latest code..."
+        git fetch origin main
+        git reset --hard origin/main
+        git clean -fd
+
+        # Update APP_NAME version in .env
+        echo "🔄 Updating APP_NAME version..."
+        sed -i 's/APP_NAME=.*/APP_NAME="DewaFilament-1.8.0"/' .env
+
+        # Set write permissions for necessary directories
+        echo "🔐 Setting permissions..."
+        sudo chmod -R 775 /var/www/dewafilament/storage
+        sudo chmod -R 775 /var/www/dewafilament/bootstrap/cache
+        sudo chmod -R 775 /var/www/dewafilament/public
+        # Install Composer dependencies (production only)
+        echo "📦 Installing Composer dependencies..."
+        composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+        # Rebuild autoload to include modules
+        echo "🔄 Rebuilding autoload files..."
+        composer dump-autoload
+        # Install NPM dependencies (including dev for build)
+        echo "📦 Installing NPM dependencies..."
+        npm install
+        # Build assets
+        echo "🎨 Building assets..."
+        npm run build
+        # Run migrations (without fresh)
+        echo "🗄️  Running migrations..."
+        php artisan migrate --force
+        # Clear caches
+        echo "🧹 Clearing caches..."
+        php artisan optimize:clear
+        # Cache configurations
+        echo "💨 Caching configurations..."
+        php artisan config:cache
+        php artisan route:cache
+        php artisan view:cache
+        php artisan event:cache
+        php artisan filament:optimize
+        # Set final permissions for web server
+        echo "🔐 Setting final permissions..."
+        sudo chown -R www-data:www-data /var/www/dewafilament/storage
+        sudo chown -R www-data:www-data /var/www/dewafilament/bootstrap/cache
+        sudo chown -R www-data:www-data /var/www/dewafilament/public
+        # Restart services
+        echo "♻️  Restarting services..."
+        php artisan octane:reload
+        # Disable maintenance mode
+        echo "✅ Disabling maintenance mode..."
+        php artisan up
+        echo "🎉 Deployment completed at $(date)"
+      ENDSSH
+  environment:
+    name: production
+    url: https://dewafilament.com
+
+# ===========================================
+# STAGE 2: MIGRATION FRESH (Manual - migrate:fresh + seed)
+# ===========================================
+migrate_fresh_production:
+  stage: migrate
+  image: alpine:latest
+  only:
+    - main
+  when: manual
+  needs:
+    - deploy_production
+  before_script:
+    - apk add --no-cache openssh-client bash
+    - eval $(ssh-agent -s)
+    - chmod 400 $SSH_PRIVATE_KEY
+    - ssh-add $SSH_PRIVATE_KEY
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+  script:
+    - |
+      ssh $SSH_USER@$SSH_HOST << 'ENDSSH'
+        set -e
+        echo "🗄️  Starting FRESH migration at $(date)"
+        cd /var/www/dewafilament
+        # Run fresh migrations
+        echo "🗄️  Running FRESH migrations..."
+        php artisan migrate:fresh --force
+        # Seed database
+        echo "🌱 Seeding database..."
+        php artisan db:seed --force
+        # Clear caches
+        echo "🧹 Clearing caches..."
+        php artisan optimize:clear
+        # Cache configurations
+        echo "💨 Caching configurations..."
+        php artisan config:cache
+        php artisan route:cache
+        php artisan view:cache
+        php artisan event:cache
+        php artisan filament:optimize
+        # Set final permissions for web server
+        echo "🔐 Setting final permissions..."
+        sudo chown -R www-data:www-data /var/www/dewafilament/storage
+        sudo chown -R www-data:www-data /var/www/dewafilament/bootstrap/cache
+        sudo chown -R www-data:www-data /var/www/dewafilament/public
+        # Restart services
+        echo "♻️  Restarting services..."
+        php artisan octane:reload
+        # Disable maintenance mode
+        echo "✅ Disabling maintenance mode..."
+        php artisan up
+        echo "🎉 FRESH Migration completed at $(date)"
+      ENDSSH
+  environment:
+    name: production
+    url: https://dewafilament.com
+  after_script:
+    - echo "FRESH Deployment finished. Check https://dewafilament.com"

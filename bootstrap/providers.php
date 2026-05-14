@@ -1,0 +1,25 @@
+<?php
+
+return [
+    App\Providers\AppServiceProvider::class,
+    App\Providers\Filament\AdminPanelProvider::class,
+    Modules\BookingFutsal\BookingFutsalServiceProvider::class,
+    Modules\GuruLes\GuruLesServiceProvider::class,
+    Modules\Blog\BlogServiceProvider::class,
+    Modules\Maps\MapsServiceProvider::class,
+    Modules\CariKos\CariKosServiceProvider::class,
+    Modules\MembershipGym\MembershipGymServiceProvider::class,
+    Modules\Tutorial\TutorialServiceProvider::class,
+    Modules\Pos\PosServiceProvider::class,
+    Modules\Restaurant\RestaurantServiceProvider::class,
+    Modules\Midtrans\MidtransServiceProvider::class,
+    Modules\TryoutOnline\TryoutOnlineServiceProvider::class,
+    Modules\Xendit\XenditServiceProvider::class,
+    Modules\DynamicForm\DynamicFormServiceProvider::class,
+    Modules\Invitation\InvitationServiceProvider::class,
+    Modules\Donation\DonationServiceProvider::class,
+    Modules\AuditLog\AuditLogServiceProvider::class,
+    Modules\Forum\ForumServiceProvider::class,
+    Modules\MediaAsset\MediaAssetServiceProvider::class,
+    Modules\DashboardBuilder\DashboardBuilderServiceProvider::class,
+];

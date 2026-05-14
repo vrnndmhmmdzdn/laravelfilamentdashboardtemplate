@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirecting...</title>
+    <script>
+        // Get query parameters from current URL
+        const params = new URLSearchParams(window.location.search);
+        const orderId = params.get('order_id') || '';
+        const status = params.get('transaction_status') || '';
+        
+        // Redirect to correct Laravel app URL
+        // Change this URL to match your Laravel development server
+        const appUrl = 'http://127.0.0.1:8000';
+        
+        window.location.href = appUrl + '/midtrans/callback-error?order_id=' + orderId + '&transaction_status=' + status;
+    </script>
+</head>
+<body style="font-family: system-ui; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f3f4f6;">
+    <div style="text-align: center; padding: 2rem;">
+        <div style="width: 40px; height: 40px; border: 3px solid #e5e7eb; border-top-color: #7c3aed; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div>
+        <p style="color: #6b7280;">Redirecting to application...</p>
+        <p style="color: #9ca3af; font-size: 0.875rem;">If not redirected, <a href="http://127.0.0.1:8000/admin/midtrans-demo" style="color: #7c3aed;">click here</a></p>
+    </div>
+    <style>
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</body>
+</html>
